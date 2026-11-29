@@ -6,6 +6,6 @@
 .env
 notebooks
 deploy
-docs
+
 model.tar.gz
 artifacts.zip

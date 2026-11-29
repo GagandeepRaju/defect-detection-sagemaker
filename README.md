@@ -4,6 +4,10 @@ A web app that looks at a product photo and answers one question: is this produc
 
 **Live demo:** https://gagan.mmigm.com/defects/
 
+![The app flagging a cashew from the test set as defective, with a heatmap over the damaged edge](docs/demo.jpg)
+
+*A test-set sample in the app. The score and the heatmap are the live SageMaker endpoint's answer for this photo.*
+
 The model is an EfficientNetV2-B0 fine-tuned in TensorFlow 2 on the [VisA dataset](https://registry.opendata.aws/visa/) (10,821 inspection photos of 12 products, each labelled normal or anomalous). It is served from an Amazon SageMaker serverless endpoint, and a small Flask API sits between the React frontend and the endpoint.
 
 ## How it works
