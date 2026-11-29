@@ -1,0 +1,148 @@
+{
+  "dataset": "VisA (CC BY 4.0), https://registry.opendata.aws/visa/",
+  "model": "EfficientNetV2-B0, ImageNet weights, fine-tuned",
+  "image_size": 384,
+  "threshold": 0.3447,
+  "images": {
+    "train": 7575,
+    "val": 1623,
+    "test": 1623
+  },
+  "test": {
+    "auc": 0.9882,
+    "accuracy": 0.9735,
+    "defect_recall": 0.9222,
+    "defect_precision": 0.8513,
+    "confusion": {
+      "good_as_good": 1414,
+      "good_as_defective": 29,
+      "defective_as_good": 14,
+      "defective_as_defective": 166
+    }
+  },
+  "per_category": {
+    "candle": {
+      "auc": 0.9996,
+      "defect_recall": 0.9333,
+      "test_images": 165
+    },
+    "capsules": {
+      "auc": 0.9726,
+      "defect_recall": 0.9333,
+      "test_images": 105
+    },
+    "cashew": {
+      "auc": 0.9929,
+      "defect_recall": 1.0,
+      "test_images": 90
+    },
+    "chewinggum": {
+      "auc": 0.9991,
+      "defect_recall": 0.9333,
+      "test_images": 90
+    },
+    "fryum": {
+      "auc": 1.0,
+      "defect_recall": 0.9333,
+      "test_images": 90
+    },
+    "macaroni1": {
+      "auc": 0.9987,
+      "defect_recall": 1.0,
+      "test_images": 165
+    },
+    "macaroni2": {
+      "auc": 0.9387,
+      "defect_recall": 0.8667,
+      "test_images": 165
+    },
+    "pcb1": {
+      "auc": 0.9868,
+      "defect_recall": 0.8,
+      "test_images": 166
+    },
+    "pcb2": {
+      "auc": 1.0,
+      "defect_recall": 1.0,
+      "test_images": 165
+    },
+    "pcb3": {
+      "auc": 0.9969,
+      "defect_recall": 0.9333,
+      "test_images": 166
+    },
+    "pcb4": {
+      "auc": 0.9881,
+      "defect_recall": 0.7333,
+      "test_images": 166
+    },
+    "pipe_fryum": {
+      "auc": 1.0,
+      "defect_recall": 1.0,
+      "test_images": 90
+    }
+  },
+  "smoke_test": false,
+  "samples": [
+    {
+      "file": "candle_defective.jpg",
+      "category": "candle",
+      "label": "defective"
+    },
+    {
+      "file": "capsules_defective.jpg",
+      "category": "capsules",
+      "label": "defective"
+    },
+    {
+      "file": "cashew_defective.jpg",
+      "category": "cashew",
+      "label": "defective"
+    },
+    {
+      "file": "chewinggum_defective.jpg",
+      "category": "chewinggum",
+      "label": "defective"
+    },
+    {
+      "file": "fryum_defective.jpg",
+      "category": "fryum",
+      "label": "defective"
+    },
+    {
+      "file": "macaroni1_defective.jpg",
+      "category": "macaroni1",
+      "label": "defective"
+    },
+    {
+      "file": "candle_good.jpg",
+      "category": "candle",
+      "label": "good"
+    },
+    {
+      "file": "capsules_good.jpg",
+      "category": "capsules",
+      "label": "good"
+    },
+    {
+      "file": "cashew_good.jpg",
+      "category": "cashew",
+      "label": "good"
+    },
+    {
+      "file": "chewinggum_good.jpg",
+      "category": "chewinggum",
+      "label": "good"
+    },
+    {
+      "file": "fryum_good.jpg",
+      "category": "fryum",
+      "label": "good"
+    },
+    {
+      "file": "macaroni1_good.jpg",
+      "category": "macaroni1",
+      "label": "good"
+    }
+  ]
+}

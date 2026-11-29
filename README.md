@@ -30,7 +30,16 @@ Browser (React)  ──photo──▶  Flask API  ──JPEG bytes──▶  Sag
 
 ## Results
 
-The app shows the full test report: overall figures, the confusion matrix, and a per-product table. The numbers come from `artifacts/metrics.json`, which the notebook writes; nothing is typed in by hand.
+Measured once on the 1,623 held-out test photos (1,443 good, 180 defective), with the decision threshold of 0.34 chosen beforehand on the validation set:
+
+| Measure | Result |
+| --- | --- |
+| ROC AUC | 0.988 |
+| Defects caught (recall) | 92.2% (166 of 180) |
+| Flags that were right (precision) | 85.1% (166 of 195) |
+| Photos judged correctly (accuracy) | 97.4% |
+
+The weakest products are the circuit boards with the smallest defects: the model caught 11 of 15 defects on circuit board 4 and 12 of 15 on circuit board 1. The app shows the full per-product table. All of these numbers are in `artifacts/metrics.json`, which the notebook writes and the app reads.
 
 ## Train the model
 

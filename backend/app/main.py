@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import time
@@ -77,7 +78,8 @@ def create_app(settings: Settings | None = None, predictor=None) -> Flask:
                 "model_connected": predictor is not None,
                 "threshold": threshold,
                 "report": {key: value for key, value in (report or {}).items() if key != "samples"} or None,
-                "samples": list(samples.values()),
+                # In a fixed but arbitrary order, so position doesn't give the label away.
+                "samples": sorted(samples.values(), key=lambda s: hashlib.sha1(s["file"].encode()).hexdigest()),
                 "limits": {"max_upload_mb": settings.max_upload_mb, "checks_per_hour": settings.checks_per_hour},
             }
         )
