@@ -51,7 +51,8 @@ def create_app(settings: Settings | None = None, predictor=None) -> Flask:
 
     hourly = RateLimiter(settings.checks_per_hour, 3600)
     daily = RateLimiter(settings.checks_per_day, 86400)
-    last_call = {"at": 0.0}
+    # The monotonic clock can start near zero, so "never" must not be 0.
+    last_call = {"at": float("-inf")}
     warm_lock = threading.Lock()
 
     def fail(message: str, status: int):
