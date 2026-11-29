@@ -1,5 +1,87 @@
 # Defect detection with TensorFlow and SageMaker
 
-A web app that looks at a product photo and says whether the product is defective, with a heatmap of where the model looked. The model is an EfficientNetV2-B0 fine-tuned in TensorFlow 2 on the [VisA dataset](https://registry.opendata.aws/visa/) and served from an Amazon SageMaker serverless endpoint.
+A web app that looks at a product photo and answers one question: is this product defective? It also shows a heatmap of the regions that made the model suspicious.
 
-Work in progress. The training notebook is in `notebooks/`; the app and the deployment script are on the way.
+**Live demo:** https://gagan.mmigm.com/defects/
+
+The model is an EfficientNetV2-B0 fine-tuned in TensorFlow 2 on the [VisA dataset](https://registry.opendata.aws/visa/) (10,821 inspection photos of 12 products, each labelled normal or anomalous). It is served from an Amazon SageMaker serverless endpoint, and a small Flask API sits between the React frontend and the endpoint.
+
+## How it works
+
+```
+Browser (React)  ──photo──▶  Flask API  ──JPEG bytes──▶  SageMaker serverless endpoint
+                 ◀─verdict─             ◀─score + map──  (TensorFlow Serving, SavedModel)
+```
+
+1. **Training** (`notebooks/train_defect_classifier.ipynb`, runs in Google Colab). The notebook downloads VisA, splits it 70 / 15 / 15 by product and label, fine-tunes the network, picks the decision threshold on the validation set, and measures the result once on the test set.
+2. **Export.** The notebook saves a TensorFlow SavedModel whose serving function takes raw JPEG or PNG bytes. Decoding and resizing happen inside the model, so no preprocessing code has to be kept in sync between training and serving. The function returns two things: the probability that the product is defective, and a class activation map (the last convolutional features weighted by the output layer).
+3. **Serving.** `deploy/deploy_endpoint.sh` uploads the model to S3 and creates a SageMaker serverless endpoint running AWS's TensorFlow Serving container. Serverless means there is no instance to pay for while nobody is using the demo.
+4. **The app.** The Flask API shrinks each uploaded photo, sends it to the endpoint, and compares the score with the trained threshold. The React frontend draws the heatmap over the photo and shows the model's test results.
+
+## What's in the repository
+
+| Path | What it is |
+| --- | --- |
+| `notebooks/` | The Colab training notebook, and the script that generates it |
+| `backend/` | Flask API: image handling, the SageMaker call, rate limits, tests |
+| `frontend/` | React and TypeScript single-page app |
+| `deploy/` | Scripts that create and remove the AWS resources |
+| `artifacts/` | The trained model's test report and sample photos, read by the app |
+
+## Results
+
+The app shows the full test report: overall figures, the confusion matrix, and a per-product table. The numbers come from `artifacts/metrics.json`, which the notebook writes; nothing is typed in by hand.
+
+## Train the model
+
+Open the notebook in Colab, choose **Runtime > Change runtime type > T4 GPU**, then **Runtime > Run all**. It takes about half an hour and downloads two files:
+
+- `model.tar.gz`, the model packaged for SageMaker
+- `artifacts.zip`, the test report and sample photos; unzip it into `artifacts/`
+
+## Deploy the endpoint
+
+In [AWS CloudShell](https://console.aws.amazon.com/cloudshell/), upload `model.tar.gz` and `deploy/deploy_endpoint.sh`, then run:
+
+```bash
+bash deploy_endpoint.sh
+```
+
+The script creates an S3 bucket, an execution role, the model, and the serverless endpoint `defect-detection` in `us-west-2`, then sends a test request. It also creates an IAM user for the web app whose only permission is `sagemaker:InvokeEndpoint` on this endpoint, and prints that user's access key once. Running the script again with a new `model.tar.gz` updates the endpoint in place.
+
+`bash teardown.sh` removes everything the deploy script created.
+
+## Run the app
+
+```bash
+cp .env.example .env      # add the endpoint name and the app user's access key
+docker compose up --build
+```
+
+Then open http://localhost:8000. With `SAGEMAKER_ENDPOINT` left empty the app still runs and says that the model isn't connected.
+
+For development, run the two halves separately:
+
+```bash
+cd backend && pip install -r requirements-dev.txt && flask --app app.server run --port 8000
+cd frontend && npm install && npm run dev
+```
+
+## Tests
+
+```bash
+cd backend && python -m pytest
+```
+
+The backend tests replace SageMaker with a fake client, so they need no AWS account. CI also builds the frontend and the Docker image, lints the deploy scripts, and runs every cell of the training notebook on a tiny synthetic dataset to check that training, evaluation, export and packaging still work together.
+
+## Limits of the demo
+
+- The model only knows the 12 VisA products. A photo of anything else still gets a score, but the score means little.
+- The heatmap is coarse (a 12 × 12 grid stretched over the photo). It shows roughly where the evidence was, not an outline of the defect.
+- After a few idle minutes the endpoint goes cold, and the next check can take up to a minute. Opening the page wakes it in the background.
+- Uploaded photos are sent to the endpoint and are not stored. Checks are rate-limited per visitor because each one has a small cost.
+
+## Credits
+
+Training data and sample photos: the [Visual Anomaly (VisA) dataset](https://registry.opendata.aws/visa/) by Amazon Science, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Zou et al., "SPot-the-Difference Self-Supervised Pre-training for Anomaly Detection and Segmentation", ECCV 2022.

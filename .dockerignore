@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+.git
+.env
+notebooks
+deploy
+docs
+model.tar.gz
+artifacts.zip

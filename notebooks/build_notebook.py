@@ -1,5 +1,10 @@
-"""Builds train_defect_classifier.ipynb. The same cells run in a local smoke
-test (VISA_SMOKE=1) with a tiny synthetic dataset and an untrained backbone."""
+"""Builds train_defect_classifier.ipynb from the cells below.
+
+    python notebooks/build_notebook.py notebooks/train_defect_classifier.ipynb
+
+It also writes the code cells as train_defect_classifier_smoke.py next to the
+notebook. Run that with VISA_SMOKE=1 to exercise every step on a tiny synthetic
+dataset with an untrained network (no download, no GPU, about a minute)."""
 
 import json
 import sys

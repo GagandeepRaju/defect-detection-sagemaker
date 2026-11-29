@@ -1,0 +1,9 @@
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+model.tar.gz
+artifacts.zip
+*_smoke.py

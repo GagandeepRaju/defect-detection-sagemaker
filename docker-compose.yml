@@ -1,0 +1,11 @@
+# Runs the app at http://localhost:8000. Copy .env.example to .env first.
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SAGEMAKER_ENDPOINT: ${SAGEMAKER_ENDPOINT:-}
+      AWS_REGION: ${AWS_REGION:-us-west-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
