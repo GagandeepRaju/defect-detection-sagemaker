@@ -14,7 +14,7 @@ Browser (React)  ──photo──▶  Flask API  ──JPEG bytes──▶  Sag
 ```
 
 1. **Training** (`notebooks/train_defect_classifier.ipynb`, runs in Google Colab). The notebook downloads VisA, splits it 70 / 15 / 15 by product and label, fine-tunes the network, picks the decision threshold on the validation set, and measures the result once on the test set.
-2. **Export.** The notebook saves a TensorFlow SavedModel whose serving function takes raw JPEG or PNG bytes. Decoding and resizing happen inside the model, so no preprocessing code has to be kept in sync between training and serving. The function returns two things: the probability that the product is defective, and a class activation map (the last convolutional features weighted by the output layer).
+2. **Export.** The notebook saves a TensorFlow SavedModel (through Keras's export archive) whose serving function takes raw JPEG or PNG bytes. Decoding and resizing happen inside the model, so no preprocessing code has to be kept in sync between training and serving. The function returns two things: the probability that the product is defective, and a class activation map (the last convolutional features weighted by the output layer). Before packaging, the notebook loads the export the way TensorFlow Serving does and checks that it gives the same scores as the model it just evaluated.
 3. **Serving.** `deploy/deploy_endpoint.sh` uploads the model to S3 and creates a SageMaker serverless endpoint running AWS's TensorFlow Serving container. Serverless means there is no instance to pay for while nobody is using the demo.
 4. **The app.** The Flask API shrinks each uploaded photo, sends it to the endpoint, and compares the score with the trained threshold. The React frontend draws the heatmap over the photo and shows the model's test results.
 
@@ -22,7 +22,7 @@ Browser (React)  ──photo──▶  Flask API  ──JPEG bytes──▶  Sag
 
 | Path | What it is |
 | --- | --- |
-| `notebooks/` | The Colab training notebook, and the script that generates it |
+| `notebooks/` | The Colab training notebook and the script that generates it, plus a one-off notebook that repackages a model from the notebook's first version |
 | `backend/` | Flask API: image handling, the SageMaker call, rate limits, tests |
 | `frontend/` | React and TypeScript single-page app |
 | `deploy/` | Scripts that create and remove the AWS resources |

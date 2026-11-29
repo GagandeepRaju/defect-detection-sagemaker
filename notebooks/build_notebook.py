@@ -284,33 +284,30 @@ code("""
 feature_model = keras.Model(inputs, [features, output])
 dense = model.get_layer("defect")
 
-class DefectServing(tf.Module):
-    def __init__(self):
-        super().__init__()
-        self.feature_model = feature_model
-        self.kernel = dense.kernel
-        self.bias = dense.bias
+@tf.function(input_signature=[tf.TensorSpec([None], tf.string, name="image_bytes")])
+def serve(image_bytes):
+    def to_pixels(data):
+        image = tf.io.decode_image(data, channels=3, expand_animations=False)
+        image.set_shape([None, None, 3])
+        return tf.image.resize(tf.cast(image, tf.float32), [IMG, IMG], antialias=True)
 
-    @tf.function(input_signature=[tf.TensorSpec([None], tf.string, name="image_bytes")])
-    def serve(self, image_bytes):
-        def to_pixels(data):
-            image = tf.io.decode_image(data, channels=3, expand_animations=False)
-            image.set_shape([None, None, 3])
-            return tf.image.resize(tf.cast(image, tf.float32), [IMG, IMG], antialias=True)
-
-        images = tf.map_fn(to_pixels, image_bytes, fn_output_signature=tf.float32)
-        feature_maps, probability = self.feature_model(images, training=False)
-        heat = tf.einsum("bhwc,c->bhw", feature_maps, self.kernel[:, 0]) + self.bias[0]
-        heat = tf.nn.relu(heat)
-        heat = heat / (tf.reduce_max(heat, axis=[1, 2], keepdims=True) + 1e-6)
-        return {"defect_probability": tf.reshape(probability, [-1]), "heatmap": heat}
+    images = tf.map_fn(to_pixels, image_bytes, fn_output_signature=tf.float32)
+    feature_maps, probability = feature_model(images, training=False)
+    heat = tf.einsum("bhwc,c->bhw", feature_maps, dense.kernel.value[:, 0]) + dense.bias.value[0]
+    heat = tf.nn.relu(heat)
+    heat = heat / (tf.reduce_max(heat, axis=[1, 2], keepdims=True) + 1e-6)
+    return {"defect_probability": tf.reshape(probability, [-1]), "heatmap": heat}
 
 EXPORT = WORK / "export" / "defect" / "1"   # <model name>/<version>, as TensorFlow Serving expects
 shutil.rmtree(WORK / "export", ignore_errors=True)
-serving = DefectServing()
-tf.saved_model.save(serving, str(EXPORT), signatures={"serving_default": serving.serve})
+# Keras's export archive records every variable the function uses in the form
+# TensorFlow Serving needs. A plain tf.saved_model.save of a Keras 3 model loads
+# in Python but fails in TensorFlow Serving with "Could not find variable".
+archive = keras.export.ExportArchive()
+archive.add_endpoint("serving_default", serve)
+archive.write_out(str(EXPORT), verbose=False)
 
-# Check the exported model the way the endpoint will use it: bytes in, score and heatmap out.
+# Check 1: load the export in Python. Bytes in, score and heatmap out.
 reloaded = tf.saved_model.load(str(EXPORT)).signatures["serving_default"]
 check = test_part.sort_values("defect").iloc[[0, -1]]
 result = reloaded(image_bytes=tf.constant([Path(p).read_bytes() for p in check.path]))
@@ -318,12 +315,25 @@ for (_, row), probability in zip(check.iterrows(), result["defect_probability"].
     print(f"{row.category:12s} actual={'defective' if row.defect else 'good':9s} score={probability:.3f}")
 print("heatmap shape:", result["heatmap"].shape)
 
-# The exported model must give the same scores as the model that was just evaluated.
+# Check 2: the export must give the same scores as the model that was just evaluated.
 same = test_part.head(8)
-exported = reloaded(image_bytes=tf.constant([Path(p).read_bytes() for p in same.cached]))["defect_probability"].numpy()
+same_bytes = [Path(p).read_bytes() for p in same.cached]
+exported = reloaded(image_bytes=tf.constant(same_bytes))["defect_probability"].numpy()
 difference = float(np.abs(exported - test_scores[:len(same)]).max())
 assert difference < 1e-3, f"Exported model disagrees with the trained model by {difference}"
 print(f"Exported model matches the trained model (largest difference {difference:.1e})")
+
+# Check 3: load it the way TensorFlow Serving does, in a session that runs the
+# export's own restore step, and compare again. This is what SageMaker will do.
+with tf.Graph().as_default(), tf.compat.v1.Session() as session:
+    served = tf.compat.v1.saved_model.load(session, ["serve"], str(EXPORT)).signature_def["serving_default"]
+    served_scores = session.run(
+        served.outputs["defect_probability"].name,
+        {served.inputs["image_bytes"].name: np.array(same_bytes, dtype=object)},
+    )
+difference = float(np.abs(served_scores - exported).max())
+assert difference < 1e-3, f"The served model disagrees with the trained model by {difference}"
+print(f"Loads and answers the way TensorFlow Serving will (largest difference {difference:.1e})")
 """)
 
 md("## 9. Package and download\n\n`model.tar.gz` goes to SageMaker. `artifacts.zip` holds the metrics and a few sample photos for the demo app.")
