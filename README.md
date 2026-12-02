@@ -98,3 +98,7 @@ The backend tests replace SageMaker with a fake client, so they need no AWS acco
 ## Credits
 
 Training data and sample photos: the [Visual Anomaly (VisA) dataset](https://registry.opendata.aws/visa/) by Amazon Science, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Zou et al., "SPot-the-Difference Self-Supervised Pre-training for Anomaly Detection and Segmentation", ECCV 2022.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The dataset keeps its own licence, credited above.
